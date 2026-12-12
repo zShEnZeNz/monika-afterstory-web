@@ -20,6 +20,11 @@ desktop build and the web build.
   Ren'Py 8.6 has this class for audio held in memory, so the game's islands
   audio still works without the old override.
 
+`game/000_py3compat.rpy` (new file)
+- Adds `long = int` to the event data checker. The checker listed Python 2's
+  `long` type, and Python 3 has no `long`, so the classroom event handler
+  stopped with `NameError: name 'long' is not defined`.
+
 `tools/split_web_build.py`
 - Adds a version tag to the `game.zip` part names (`game.zip.part00?v=...`).
   A new build gets new URLs, so a browser or a service worker cannot mix old
@@ -32,6 +37,7 @@ project before you rebuild:
 
 - `game/definitions.rpy` -> `<project>/game/definitions.rpy`
 - `game/zz_audio_fix.rpy` -> `<project>/game/zz_audio_fix.rpy`
+- `game/000_py3compat.rpy` -> `<project>/game/000_py3compat.rpy`
 - `tools/split_web_build.py` -> `<project>/tools/split_web_build.py`
 
 They stay in `audio-fix/` here and not in the website `game/` folder. The
