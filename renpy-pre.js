@@ -266,6 +266,21 @@ Module.preRun = Module.preRun || [ ];
 
     Module.canvas = canvas;
 
+    // Browsers suspend Web Audio until a trusted user gesture. Ren'Py's
+    // generated fallback only installs resume handlers on older browsers,
+    // leaving current browsers silent when playback starts before a gesture.
+    function resumeGameAudio() {
+        let audioContext = Module.SDL3 && Module.SDL3.audioContext;
+
+        if (audioContext && audioContext.state === "suspended") {
+            audioContext.resume().catch(() => { });
+        }
+    }
+
+    for (let eventName of ["pointerdown", "touchstart", "mousedown", "keydown", "click"]) {
+        document.addEventListener(eventName, resumeGameAudio, true);
+    }
+
     window.presplashEnd = () => {
         presplash.remove();
         cancelStatusTimeout();
