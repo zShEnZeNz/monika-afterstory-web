@@ -269,11 +269,44 @@ Module.preRun = Module.preRun || [ ];
     // Browsers suspend Web Audio until a trusted user gesture. Ren'Py's
     // generated fallback only installs resume handlers on older browsers,
     // leaving current browsers silent when playback starts before a gesture.
-    function resumeGameAudio() {
-        let audioContext = Module.SDL3 && Module.SDL3.audioContext;
+    let audioResumeRetryTimer = null;
 
-        if (audioContext && audioContext.state === "suspended") {
-            audioContext.resume().catch(() => { });
+    function resumeGameAudio() {
+        let attempts = 0;
+
+        function tryResume() {
+            let runtimeModule = window.Module || Module;
+            let audioContext = runtimeModule && runtimeModule.SDL3 && runtimeModule.SDL3.audioContext;
+
+            if (audioContext && audioContext.state !== "running" && typeof audioContext.resume === "function") {
+                try {
+                    let resumePromise = audioContext.resume();
+                    if (resumePromise && typeof resumePromise.catch === "function") {
+                        resumePromise.catch(() => { });
+                    }
+                } catch (e) {
+                    // A browser may reject resume until the next user gesture.
+                }
+            }
+
+            return audioContext && audioContext.state === "running";
+        }
+
+        if (tryResume()) {
+            return;
+        }
+
+        // Audio can initialize just after the first input. Retry briefly so
+        // that the same user activation can unlock a late-created context.
+        if (audioResumeRetryTimer === null) {
+            audioResumeRetryTimer = setInterval(() => {
+                attempts++;
+
+                if (tryResume() || attempts >= 40) {
+                    clearInterval(audioResumeRetryTimer);
+                    audioResumeRetryTimer = null;
+                }
+            }, 250);
         }
     }
 
